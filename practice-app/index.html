@@ -1,0 +1,1106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Playwright Practice Page</title>
+<style>
+  :root {
+    --bg: #f5f6f8; --card: #ffffff; --text: #1f2328; --muted: #5f6b7a;
+    --border: #d5dae1; --accent: #2563eb; --accent-dark: #1d4ed8;
+    --ok: #15803d; --warn: #b45309; --err: #b91c1c;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+         background: var(--bg); color: var(--text); line-height: 1.5; }
+  header { background: #111827; color: #fff; padding: 16px 24px; position: sticky; top: 0; z-index: 10; }
+  header h1 { margin: 0; font-size: 20px; }
+  nav { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 8px; font-size: 13px; }
+  nav a { color: #93c5fd; text-decoration: none; }
+  nav a:hover { text-decoration: underline; }
+  main { max-width: 1100px; margin: 0 auto; padding: 24px; display: grid; gap: 20px; }
+  section { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 18px 20px; scroll-margin-top: 110px; }
+  section h2 { margin: 0 0 4px; font-size: 18px; }
+  .hint { color: var(--muted); font-size: 13px; margin: 0 0 14px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; }
+  .field { display: flex; flex-direction: column; gap: 4px; }
+  .field label, .label { font-size: 13px; font-weight: 600; }
+  input, select, textarea, button { font: inherit; }
+  input[type=text], input[type=email], input[type=password], input[type=number], input[type=tel],
+  input[type=url], input[type=search], input[type=date], input[type=time], input[type=datetime-local],
+  input[type=month], input[type=week], select, textarea {
+    padding: 7px 9px; border: 1px solid var(--border); border-radius: 6px; background: #fff; }
+  input:disabled, select:disabled, textarea:disabled { background: #eef0f3; color: #8a94a3; }
+  textarea { min-height: 80px; resize: vertical; }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .group { display: flex; flex-wrap: wrap; gap: 6px 16px; }
+  fieldset { border: 1px solid var(--border); border-radius: 6px; padding: 10px 14px; margin: 0; }
+  legend { font-size: 13px; font-weight: 600; padding: 0 4px; }
+  button { padding: 7px 14px; border-radius: 6px; border: 1px solid var(--accent); background: var(--accent);
+           color: #fff; cursor: pointer; }
+  button:hover { background: var(--accent-dark); }
+  button.secondary { background: #fff; color: var(--accent); }
+  button.secondary:hover { background: #eff6ff; }
+  button:disabled { background: #cbd2db; border-color: #cbd2db; color: #6b7280; cursor: not-allowed; }
+  .output { margin-top: 10px; padding: 8px 10px; background: #f1f5f9; border-radius: 6px; font-size: 13px;
+            min-height: 36px; font-family: ui-monospace, Consolas, monospace; white-space: pre-wrap; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { border: 1px solid var(--border); padding: 6px 10px; text-align: left; }
+  th { background: #f1f5f9; }
+  .pager { display: flex; gap: 6px; margin-top: 10px; }
+  .pager button.active { background: #111827; border-color: #111827; }
+  .hover-menu { position: relative; display: inline-block; }
+  .hover-menu .menu { display: none; position: absolute; top: 100%; left: 0; background: #fff; border: 1px solid var(--border);
+                      border-radius: 6px; min-width: 160px; box-shadow: 0 4px 12px rgba(0,0,0,.08); z-index: 5; }
+  .hover-menu:hover .menu { display: block; }
+  .menu a { display: block; padding: 7px 12px; color: var(--text); text-decoration: none; }
+  .menu a:hover { background: #f1f5f9; }
+  .drop-zone { border: 2px dashed var(--border); border-radius: 8px; padding: 14px; min-height: 90px; flex: 1; min-width: 200px; }
+  .drop-zone.over { border-color: var(--accent); background: #eff6ff; }
+  .draggable { display: inline-block; padding: 6px 12px; margin: 4px; background: #e0e7ff; border-radius: 6px; cursor: grab; }
+  .context-menu { display: none; position: fixed; background: #fff; border: 1px solid var(--border); border-radius: 6px;
+                  box-shadow: 0 4px 12px rgba(0,0,0,.12); z-index: 20; }
+  .context-menu li { padding: 6px 14px; cursor: pointer; list-style: none; }
+  .context-menu li:hover { background: #f1f5f9; }
+  .context-menu ul { margin: 0; padding: 4px 0; }
+  .tabs [role=tablist] { display: flex; gap: 4px; border-bottom: 1px solid var(--border); }
+  .tabs [role=tab] { background: none; color: var(--text); border: 1px solid transparent; border-bottom: none; border-radius: 6px 6px 0 0; }
+  .tabs [role=tab][aria-selected=true] { border-color: var(--border); background: #fff; font-weight: 600; margin-bottom: -1px; }
+  .tabs [role=tabpanel] { padding: 12px 4px; }
+  .custom-select { position: relative; width: 240px; }
+  .custom-select .trigger { width: 100%; text-align: left; background: #fff; color: var(--text); border-color: var(--border); }
+  .custom-select ul { display: none; position: absolute; left: 0; right: 0; margin: 2px 0 0; padding: 4px 0; background: #fff;
+                      border: 1px solid var(--border); border-radius: 6px; z-index: 5; list-style: none; }
+  .custom-select.open ul { display: block; }
+  .custom-select li { padding: 6px 12px; cursor: pointer; }
+  .custom-select li:hover, .custom-select li[aria-selected=true] { background: #eff6ff; }
+  .suggestions { list-style: none; margin: 2px 0 0; padding: 0; border: 1px solid var(--border); border-radius: 6px; max-width: 260px; }
+  .suggestions:empty { display: none; }
+  .suggestions li { padding: 5px 10px; cursor: pointer; }
+  .suggestions li:hover { background: #f1f5f9; }
+  .spinner { display: inline-block; width: 18px; height: 18px; border: 3px solid #cbd5e1; border-top-color: var(--accent);
+             border-radius: 50%; animation: spin 0.8s linear infinite; vertical-align: middle; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .toast { position: fixed; bottom: 20px; right: 20px; background: #111827; color: #fff; padding: 10px 16px; border-radius: 6px; z-index: 30; }
+  dialog { border: 1px solid var(--border); border-radius: 8px; padding: 20px; max-width: 360px; }
+  dialog::backdrop { background: rgba(0,0,0,.35); }
+  [contenteditable] { border: 1px solid var(--border); border-radius: 6px; padding: 8px; min-height: 50px; }
+  .tooltip-wrap { position: relative; display: inline-block; }
+  .tooltip { visibility: hidden; position: absolute; bottom: 120%; left: 0; background: #111827; color: #fff;
+             font-size: 12px; padding: 4px 8px; border-radius: 4px; white-space: nowrap; }
+  .tooltip-wrap:hover .tooltip { visibility: visible; }
+  .invisible { visibility: hidden; }
+  .error { color: var(--err); font-size: 12px; }
+  .success { color: var(--ok); }
+  .scroll-box { height: 120px; overflow-y: auto; border: 1px solid var(--border); border-radius: 6px; padding: 8px; }
+  .datepicker-wrap { position: relative; }
+  .datepicker-wrap input { width: 100%; cursor: pointer; }
+  .datepicker { position: absolute; top: 100%; left: 0; margin-top: 4px; background: #fff; border: 1px solid var(--border);
+                border-radius: 8px; padding: 10px; box-shadow: 0 6px 18px rgba(0,0,0,.12); z-index: 8; width: 270px; }
+  .datepicker[hidden] { display: none; }
+  .dp-header { display: flex; align-items: center; gap: 4px; }
+  .dp-title { flex: 1; text-align: center; font-weight: 600; font-size: 14px; }
+  .dp-nav { padding: 2px 8px; background: #fff; color: var(--text); border-color: var(--border); }
+  .dp-nav:hover { background: #f1f5f9; }
+  .dp-row { display: flex; gap: 6px; margin: 8px 0; }
+  .dp-row select { flex: 1; padding: 3px 6px; }
+  .dp-grid { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .dp-grid th, .dp-grid td { border: none; padding: 1px; text-align: center; background: none; }
+  .dp-grid td button { width: 100%; padding: 5px 0; background: #fff; color: var(--text); border: 1px solid transparent; }
+  .dp-grid td button:hover { background: #eff6ff; border-color: #bfdbfe; }
+  .dp-grid td button.today { border-color: var(--accent); }
+  .dp-grid td button.selected { background: var(--accent); color: #fff; }
+  .dp-grid td button.other-month { color: #a0a8b4; }
+  .dp-row .label { align-self: center; }
+  .dp-months { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+  .dp-months button { padding: 8px 0; background: #fff; color: var(--text); border: 1px solid var(--border); }
+  .dp-months button:hover { background: #eff6ff; }
+  .dp-months button.selected { background: var(--accent); color: #fff; }
+  .datepicker [hidden] { display: none !important; }
+  footer { text-align: center; color: var(--muted); font-size: 13px; padding: 20px; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1 data-testid="page-heading">Playwright Practice Page</h1>
+  <nav aria-label="Sections">
+    <a href="#text-inputs">Text inputs</a>
+    <a href="#choices">Checkboxes &amp; radios</a>
+    <a href="#dropdowns">Dropdowns</a>
+    <a href="#other-inputs">Other inputs</a>
+    <a href="#buttons">Buttons</a>
+    <a href="#form">Form + validation</a>
+    <a href="#alerts">Alerts</a>
+    <a href="#dynamic">Dynamic &amp; waits</a>
+    <a href="#mouse">Mouse actions</a>
+    <a href="#keyboard">Keyboard</a>
+    <a href="#tables">Tables</a>
+    <a href="#frames">Iframes</a>
+    <a href="#shadow">Shadow DOM</a>
+    <a href="#windows">Tabs &amp; windows</a>
+    <a href="#widgets">Widgets</a>
+    <a href="#visibility">Visibility</a>
+    <a href="#files">Files</a>
+    <a href="#scroll">Scrolling</a>
+  </nav>
+</header>
+
+<main>
+
+<!-- 1. TEXT INPUTS -->
+<section id="text-inputs">
+  <h2>1. Text inputs</h2>
+  <p class="hint">Practice: fill(), clear(), pressSequentially(), inputValue(), toHaveValue(), toBeDisabled(), toBeEditable(), getByLabel(), getByPlaceholder().
+    Date of birth, Appointment, Month and Week use a custom calendar: they are read-only, so click the field and pick from the calendar.</p>
+  <div class="grid">
+    <div class="field"><label for="firstName">First name</label>
+      <input type="text" id="firstName" name="firstName" placeholder="Enter first name"></div>
+    <div class="field"><label for="lastName">Last name</label>
+      <input type="text" id="lastName" name="lastName" placeholder="Enter last name"></div>
+    <div class="field"><label for="email">Email</label>
+      <input type="email" id="email" name="email" placeholder="name@example.com"></div>
+    <div class="field"><label for="password">Password</label>
+      <input type="password" id="password" name="password" placeholder="Password"></div>
+    <div class="field"><label for="age">Age</label>
+      <input type="number" id="age" name="age" min="1" max="120" placeholder="1 to 120"></div>
+    <div class="field"><label for="phone">Phone</label>
+      <input type="tel" id="phone" name="phone" placeholder="+91 98765 43210"></div>
+    <div class="field"><label for="website">Website</label>
+      <input type="url" id="website" name="website" placeholder="https://"></div>
+    <div class="field"><label for="search">Search</label>
+      <input type="search" id="search" name="search" placeholder="Search…"></div>
+    <div class="field"><label for="dob">Date of birth</label>
+      <div class="datepicker-wrap"><input type="text" id="dob" name="dob" placeholder="DD/MM/YYYY" readonly data-picker="date"></div></div>
+    <div class="field"><label for="meetingTime">Meeting time</label>
+      <input type="time" id="meetingTime" name="meetingTime"></div>
+    <div class="field"><label for="appointment">Appointment (date &amp; time)</label>
+      <div class="datepicker-wrap"><input type="text" id="appointment" name="appointment" placeholder="DD/MM/YYYY HH:MM" readonly data-picker="datetime"></div></div>
+    <div class="field"><label for="month">Month</label>
+      <div class="datepicker-wrap"><input type="text" id="month" name="month" placeholder="MM/YYYY" readonly data-picker="month"></div></div>
+    <div class="field"><label for="week">Week</label>
+      <div class="datepicker-wrap"><input type="text" id="week" name="week" placeholder="Week WW, YYYY" readonly data-picker="week"></div></div>
+    <div class="field"><label for="maxlen">Max 5 characters</label>
+      <input type="text" id="maxlen" maxlength="5" placeholder="maxlength=5"></div>
+    <div class="field"><label for="readonlyField">Read-only field</label>
+      <input type="text" id="readonlyField" value="You cannot edit me" readonly></div>
+    <div class="field"><label for="disabledField">Disabled field</label>
+      <input type="text" id="disabledField" value="I am disabled" disabled></div>
+    <div class="field">
+      <span class="label">No label, placeholder only</span>
+      <input type="text" placeholder="Placeholder only" data-testid="placeholder-only"></div>
+    <div class="field"><label for="prefilled">Pre-filled value</label>
+      <input type="text" id="prefilled" value="Default text"></div>
+  </div>
+  <div class="field" style="margin-top:14px">
+    <label for="address">Address (textarea)</label>
+    <textarea id="address" name="address" placeholder="Type your address"></textarea>
+  </div>
+  <!-- One shared calendar popup. It moves under whichever date field you click. -->
+  <div class="datepicker" id="datepicker" role="dialog" aria-label="Choose date" hidden>
+    <div class="dp-header">
+      <button type="button" class="dp-nav" id="dpPrevYear" aria-label="Previous year">«</button>
+      <button type="button" class="dp-nav" id="dpPrev" aria-label="Previous month">‹</button>
+      <span class="dp-title" id="dpTitle"></span>
+      <button type="button" class="dp-nav" id="dpNext" aria-label="Next month">›</button>
+      <button type="button" class="dp-nav" id="dpNextYear" aria-label="Next year">»</button>
+    </div>
+    <div class="dp-row">
+      <select id="dpMonth" aria-label="Picker month"></select>
+      <select id="dpYear" aria-label="Picker year"></select>
+    </div>
+    <div class="dp-row" id="dpTime">
+      <span class="label">Time</span>
+      <select id="dpHour" aria-label="Picker hour"></select>
+      <select id="dpMinute" aria-label="Picker minute"></select>
+    </div>
+    <table class="dp-grid" id="dpDays" role="grid" aria-labelledby="dpTitle">
+      <thead><tr><th>Su</th><th>Mo</th><th>Tu</th><th>We</th><th>Th</th><th>Fr</th><th>Sa</th></tr></thead>
+      <tbody id="dpBody"></tbody>
+    </table>
+    <div class="dp-months" id="dpMonths"></div>
+  </div>
+  <div class="field" style="margin-top:14px">
+    <label for="liveInput">Live mirror: what you type appears below</label>
+    <input type="text" id="liveInput" placeholder="Type here">
+    <div class="output" id="liveOutput" aria-live="polite"></div>
+  </div>
+</section>
+
+<!-- 2. CHECKBOXES & RADIOS -->
+<section id="choices">
+  <h2>2. Checkboxes &amp; radio buttons</h2>
+  <p class="hint">Practice: check(), uncheck(), setChecked(), isChecked(), toBeChecked(), getByRole('checkbox' | 'radio', { name }).</p>
+  <div class="grid">
+    <fieldset>
+      <legend>Gender</legend>
+      <div class="group">
+        <label><input type="radio" name="gender" id="male" value="male"> Male</label>
+        <label><input type="radio" name="gender" id="female" value="female"> Female</label>
+        <label><input type="radio" name="gender" id="other" value="other"> Other</label>
+        <label><input type="radio" name="gender" id="genderDisabled" value="na" disabled> Disabled option</label>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>Days</legend>
+      <div class="group" id="days">
+        <label><input type="checkbox" class="day" value="monday" id="monday"> Monday</label>
+        <label><input type="checkbox" class="day" value="tuesday" id="tuesday"> Tuesday</label>
+        <label><input type="checkbox" class="day" value="wednesday" id="wednesday"> Wednesday</label>
+        <label><input type="checkbox" class="day" value="thursday" id="thursday"> Thursday</label>
+        <label><input type="checkbox" class="day" value="friday" id="friday"> Friday</label>
+        <label><input type="checkbox" class="day" value="saturday" id="saturday"> Saturday</label>
+        <label><input type="checkbox" class="day" value="sunday" id="sunday"> Sunday</label>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>Other checkboxes</legend>
+      <div class="group">
+        <label><input type="checkbox" id="preChecked" checked> Already checked</label>
+        <label><input type="checkbox" id="disabledCheck" disabled> Disabled checkbox</label>
+        <label><input type="checkbox" id="selectAllDays"> Select all days</label>
+      </div>
+    </fieldset>
+  </div>
+  <div class="output" id="choicesOutput">Selected: nothing yet</div>
+</section>
+
+<!-- 3. DROPDOWNS -->
+<section id="dropdowns">
+  <h2>3. Dropdowns</h2>
+  <p class="hint">Practice: selectOption() by value / label / index, multiple selection, reading all options, a custom (non-&lt;select&gt;) dropdown, auto-suggest.</p>
+  <div class="grid">
+    <div class="field"><label for="country">Country (single select)</label>
+      <select id="country" name="country">
+        <option value="">-- Select country --</option>
+        <option value="in">India</option>
+        <option value="us">United States</option>
+        <option value="uk">United Kingdom</option>
+        <option value="ca">Canada</option>
+        <option value="au">Australia</option>
+        <option value="de">Germany</option>
+        <option value="jp">Japan</option>
+      </select></div>
+    <div class="field"><label for="colors">Colours (multi select, hold Ctrl)</label>
+      <select id="colors" name="colors" multiple size="5">
+        <option value="red">Red</option>
+        <option value="blue">Blue</option>
+        <option value="green">Green</option>
+        <option value="yellow">Yellow</option>
+        <option value="white">White</option>
+      </select></div>
+    <div class="field"><label for="cars">Car (with option groups)</label>
+      <select id="cars">
+        <optgroup label="Swedish cars">
+          <option value="volvo">Volvo</option>
+          <option value="saab">Saab</option>
+        </optgroup>
+        <optgroup label="German cars">
+          <option value="mercedes">Mercedes</option>
+          <option value="audi">Audi</option>
+        </optgroup>
+      </select></div>
+    <div class="field"><label for="animals">Animals (unsorted, has duplicate)</label>
+      <select id="animals">
+        <option>Zebra</option><option>Cat</option><option>Dog</option>
+        <option>Lion</option><option>Cat</option><option>Elephant</option>
+      </select></div>
+    <div class="field"><label for="disabledSelect">Disabled dropdown</label>
+      <select id="disabledSelect" disabled><option>Cannot change</option></select></div>
+    <div class="field"><label for="browser">Browser (datalist: type or pick)</label>
+      <input list="browserList" id="browser" placeholder="Start typing…">
+      <datalist id="browserList">
+        <option value="Chrome"></option><option value="Firefox"></option>
+        <option value="Safari"></option><option value="Edge"></option><option value="Opera"></option>
+      </datalist></div>
+  </div>
+
+  <div class="row" style="margin-top:16px; align-items:flex-start; gap:28px">
+    <div class="field">
+      <span class="label" id="customSelectLabel">Custom dropdown (div + list, not a &lt;select&gt;)</span>
+      <div class="custom-select" id="customSelect">
+        <button type="button" class="trigger" aria-haspopup="listbox" aria-expanded="false"
+                aria-labelledby="customSelectLabel" data-testid="custom-select-trigger">Choose a fruit ▾</button>
+        <ul role="listbox" aria-labelledby="customSelectLabel">
+          <li role="option" data-value="apple">Apple</li>
+          <li role="option" data-value="banana">Banana</li>
+          <li role="option" data-value="mango">Mango</li>
+          <li role="option" data-value="orange">Orange</li>
+        </ul>
+      </div>
+    </div>
+    <div class="field">
+      <label for="cityAuto">Auto-suggest city (type "ko" or "ba")</label>
+      <input type="text" id="cityAuto" autocomplete="off" placeholder="Type a city">
+      <ul class="suggestions" id="citySuggestions" role="listbox" aria-label="City suggestions"></ul>
+    </div>
+  </div>
+  <div class="output" id="dropdownOutput">Dropdown selections appear here</div>
+</section>
+
+<!-- 4. OTHER INPUTS -->
+<section id="other-inputs">
+  <h2>4. Other input types</h2>
+  <p class="hint">Practice: fill() on range and color, reading attributes, editing contenteditable, progress and meter values.</p>
+  <div class="grid">
+    <div class="field"><label for="volume">Volume (range 0 to 100)</label>
+      <input type="range" id="volume" min="0" max="100" value="30">
+      <span>Value: <output id="volumeValue" for="volume">30</output></span></div>
+    <div class="field"><label for="favColor">Favourite colour</label>
+      <input type="color" id="favColor" value="#2563eb">
+      <span>Value: <span id="colorValue">#2563eb</span></span></div>
+    <div class="field"><span class="label">Progress bar</span>
+      <progress id="progressBar" value="40" max="100" aria-label="Task progress">40%</progress>
+      <button type="button" class="secondary" id="progressBtn">Increase progress</button></div>
+    <div class="field"><span class="label">Meter</span>
+      <meter id="diskMeter" value="0.7" min="0" max="1" aria-label="Disk usage">70%</meter></div>
+    <div class="field"><label for="hiddenInputShow">Hidden input (type=hidden, value: secret-123)</label>
+      <input type="hidden" id="hiddenInput" value="secret-123">
+      <input type="text" id="hiddenInputShow" value="Read the hidden input with inputValue()" readonly></div>
+  </div>
+  <div class="field" style="margin-top:14px">
+    <span class="label" id="editorLabel">Content-editable box</span>
+    <div contenteditable="true" id="editor" role="textbox" aria-labelledby="editorLabel" aria-multiline="true">Edit this text</div>
+  </div>
+</section>
+
+<!-- 5. BUTTONS -->
+<section id="buttons">
+  <h2>5. Buttons</h2>
+  <p class="hint">Practice: click(), dblclick(), click({ button: 'right' }), click({ modifiers }), hover(), toBeEnabled() / toBeDisabled(), getByRole('button', { name }).</p>
+  <div class="row">
+    <button type="button" id="clickBtn">Click me</button>
+    <button type="button" id="dblClickBtn">Double click me</button>
+    <button type="button" id="rightClickBtn">Right click me</button>
+    <button type="button" id="modifierBtn">Shift + click me</button>
+    <button type="button" id="disabledBtn" disabled>Disabled button</button>
+    <button type="button" class="secondary" id="toggleDisabledBtn">Enable the disabled button</button>
+    <button type="button" id="iconBtn" aria-label="Settings" title="Settings">⚙</button>
+    <input type="button" id="inputBtn" value="Input type=button">
+    <a href="#buttons" role="button" id="linkBtn" class="secondary" style="padding:7px 14px; border:1px solid var(--accent); border-radius:6px; color:var(--accent); text-decoration:none">Link styled as a button</a>
+    <div role="button" tabindex="0" id="divBtn" style="padding:7px 14px; border:1px dashed var(--muted); border-radius:6px; cursor:pointer">Div with role=button</div>
+  </div>
+  <div class="row" style="margin-top:12px">
+    <span>Click counter:</span> <strong id="counterValue" data-testid="counter">0</strong>
+    <button type="button" class="secondary" id="incrementBtn">+1</button>
+    <button type="button" class="secondary" id="resetBtn">Reset</button>
+  </div>
+  <div class="output" id="buttonOutput">Button results appear here</div>
+  <div class="context-menu" id="contextMenu" role="menu">
+    <ul>
+      <li role="menuitem" data-action="copy">Copy</li>
+      <li role="menuitem" data-action="paste">Paste</li>
+      <li role="menuitem" data-action="delete">Delete</li>
+    </ul>
+  </div>
+</section>
+
+<!-- 6. FORM WITH VALIDATION -->
+<section id="form">
+  <h2>6. Registration form with validation</h2>
+  <p class="hint">Practice: filling a whole form, submitting, checking error messages, checking the success message and submitted data.</p>
+  <form id="registerForm" novalidate>
+    <div class="grid">
+      <div class="field"><label for="regUsername">Username *</label>
+        <input type="text" id="regUsername" name="username" placeholder="At least 3 characters">
+        <span class="error" id="regUsernameError"></span></div>
+      <div class="field"><label for="regEmail">Email *</label>
+        <input type="email" id="regEmail" name="email" placeholder="name@example.com">
+        <span class="error" id="regEmailError"></span></div>
+      <div class="field"><label for="regPassword">Password *</label>
+        <input type="password" id="regPassword" name="password" placeholder="At least 6 characters">
+        <span class="error" id="regPasswordError"></span></div>
+      <div class="field"><label for="regConfirm">Confirm password *</label>
+        <input type="password" id="regConfirm" name="confirm">
+        <span class="error" id="regConfirmError"></span></div>
+      <div class="field"><label for="regRole">Role *</label>
+        <select id="regRole" name="role">
+          <option value="">-- Select role --</option>
+          <option value="tester">QA Tester</option>
+          <option value="developer">Developer</option>
+          <option value="manager">Manager</option>
+        </select>
+        <span class="error" id="regRoleError"></span></div>
+      <fieldset><legend>Experience *</legend>
+        <div class="group">
+          <label><input type="radio" name="experience" value="0-2"> 0 to 2 years</label>
+          <label><input type="radio" name="experience" value="3-5"> 3 to 5 years</label>
+          <label><input type="radio" name="experience" value="5+"> 5+ years</label>
+        </div>
+        <span class="error" id="regExperienceError"></span></fieldset>
+    </div>
+    <div class="field" style="margin-top:10px">
+      <label><input type="checkbox" id="regTerms" name="terms"> I agree to the terms and conditions *</label>
+      <span class="error" id="regTermsError"></span>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <button type="submit" id="submitBtn">Submit</button>
+      <button type="reset" class="secondary" id="resetFormBtn">Reset form</button>
+    </div>
+  </form>
+  <div class="output" id="formOutput" role="status"></div>
+</section>
+
+<!-- 7. ALERTS -->
+<section id="alerts">
+  <h2>7. Alerts, confirms &amp; prompts</h2>
+  <p class="hint">Practice: page.on('dialog') / page.once('dialog'), dialog.accept(), dialog.dismiss(), dialog.message(), accept('text') for prompts.</p>
+  <div class="row">
+    <button type="button" id="alertBtn">Simple alert</button>
+    <button type="button" id="confirmBtn">Confirm box</button>
+    <button type="button" id="promptBtn">Prompt box</button>
+    <button type="button" id="delayedAlertBtn">Alert after 2 seconds</button>
+  </div>
+  <div class="output" id="alertOutput">Dialog results appear here</div>
+</section>
+
+<!-- 8. DYNAMIC CONTENT & WAITS -->
+<section id="dynamic">
+  <h2>8. Dynamic content &amp; waits</h2>
+  <p class="hint">Practice: auto-waiting, toBeVisible() / toBeHidden() with a timeout, waitFor(), toHaveText(), toHaveCount(), elements added and removed.</p>
+  <div class="row">
+    <button type="button" id="showLaterBtn">Show text after 3 seconds</button>
+    <button type="button" id="hideLaterBtn">Hide text after 2 seconds</button>
+    <button type="button" id="enableLaterBtn">Enable the input after 3 seconds</button>
+    <button type="button" id="loadDataBtn">Load data (spinner)</button>
+    <button type="button" id="changeTextBtn">Change text after 2 seconds</button>
+  </div>
+  <div class="grid" style="margin-top:12px">
+    <div class="output" id="showLaterOutput"></div>
+    <div class="output"><span id="hideLaterText">I will disappear</span></div>
+    <div class="field"><label for="enableLaterInput">Starts disabled</label>
+      <input type="text" id="enableLaterInput" disabled placeholder="Wait for me"></div>
+    <div class="output" id="loadDataOutput">No data loaded</div>
+    <div class="output" id="changeText">Original text</div>
+  </div>
+  <div style="margin-top:14px">
+    <div class="row">
+      <label for="newItemInput" class="label">New list item</label>
+      <input type="text" id="newItemInput" placeholder="Item name">
+      <button type="button" id="addItemBtn">Add item</button>
+      <button type="button" class="secondary" id="removeLastBtn">Remove last</button>
+      <span>Count: <strong id="itemCount">3</strong></span>
+    </div>
+    <ul id="itemList" aria-label="Dynamic list">
+      <li class="list-item">Item 1</li>
+      <li class="list-item">Item 2</li>
+      <li class="list-item">Item 3</li>
+    </ul>
+  </div>
+  <p class="hint">This value changes on every page load: <strong id="randomId"></strong></p>
+</section>
+
+<!-- 9. MOUSE ACTIONS -->
+<section id="mouse">
+  <h2>9. Mouse actions: hover, drag and drop</h2>
+  <p class="hint">Practice: hover(), dragTo(), page.mouse.move() / down() / up(), tooltips.</p>
+  <div class="row" style="gap:24px">
+    <div class="hover-menu">
+      <button type="button" id="hoverMenuBtn">Hover over me ▾</button>
+      <div class="menu" role="menu" aria-label="Hover menu">
+        <a href="#mouse" role="menuitem" id="menuProfile">Profile</a>
+        <a href="#mouse" role="menuitem" id="menuSettings">Settings</a>
+        <a href="#mouse" role="menuitem" id="menuLogout">Logout</a>
+      </div>
+    </div>
+    <div class="tooltip-wrap">
+      <button type="button" class="secondary" id="tooltipBtn">Hover for tooltip</button>
+      <span class="tooltip" role="tooltip" id="tooltipText">This is a custom tooltip</span>
+    </div>
+    <span title="Native title tooltip" id="titleTooltip" style="text-decoration: underline dotted">Text with a title attribute</span>
+    <div id="hoverBox" style="padding:10px 16px; border:1px solid var(--border); border-radius:6px">Hover box: <span id="hoverStatus">not hovered</span></div>
+  </div>
+  <div class="row" style="margin-top:16px; align-items:stretch">
+    <div class="drop-zone" id="dragSource" data-testid="drag-source">
+      <div class="label">Source</div>
+      <div class="draggable" draggable="true" id="dragItem1">Apple</div>
+      <div class="draggable" draggable="true" id="dragItem2">Banana</div>
+      <div class="draggable" draggable="true" id="dragItem3">Cherry</div>
+    </div>
+    <div class="drop-zone" id="dropTarget" data-testid="drop-target">
+      <div class="label">Drop here</div>
+    </div>
+  </div>
+  <div class="output" id="dragOutput">Drag an item into "Drop here"</div>
+</section>
+
+<!-- 10. KEYBOARD -->
+<section id="keyboard">
+  <h2>10. Keyboard</h2>
+  <p class="hint">Practice: press('Enter'), press('Control+A'), keyboard.type(), keyboard.down() / up(), Tab focus order.</p>
+  <div class="grid">
+    <div class="field"><label for="keyInput">Press any key here</label>
+      <input type="text" id="keyInput" placeholder="Focus and press keys">
+      <div class="output" id="keyOutput">Last key: none</div></div>
+    <div class="field"><label for="enterInput">Type and press Enter</label>
+      <input type="text" id="enterInput" placeholder="Then press Enter">
+      <div class="output" id="enterOutput"></div></div>
+    <div class="field"><label for="copySource">Copy from (Ctrl+A, Ctrl+C)</label>
+      <input type="text" id="copySource" value="Copy this text">
+      <label for="copyTarget">Paste into (Ctrl+V)</label>
+      <input type="text" id="copyTarget"></div>
+  </div>
+  <div class="row" style="margin-top:12px">
+    <span class="label">Tab order:</span>
+    <input type="text" id="tab1" placeholder="Tab 1" style="width:90px">
+    <input type="text" id="tab2" placeholder="Tab 2" style="width:90px">
+    <input type="text" id="tab3" placeholder="Tab 3" style="width:90px">
+  </div>
+</section>
+
+<!-- 11. TABLES -->
+<section id="tables">
+  <h2>11. Tables</h2>
+  <p class="hint">Practice: counting rows and columns, reading cells, finding a row by text with filter({ hasText }), checkboxes inside rows, pagination.</p>
+  <h3 style="font-size:15px">Static table</h3>
+  <table id="staticTable" aria-label="Books">
+    <thead><tr><th>Book</th><th>Author</th><th>Subject</th><th>Price</th></tr></thead>
+    <tbody>
+      <tr><td>Learn Selenium</td><td>Amit</td><td>Selenium</td><td>300</td></tr>
+      <tr><td>Learn Java</td><td>Mukesh</td><td>Java</td><td>500</td></tr>
+      <tr><td>Learn JS</td><td>Animesh</td><td>JavaScript</td><td>300</td></tr>
+      <tr><td>Master Playwright</td><td>Mukesh</td><td>Playwright</td><td>3000</td></tr>
+      <tr><td>Learn TypeScript</td><td>Amit</td><td>TypeScript</td><td>2000</td></tr>
+      <tr><td>Master in Python</td><td>Animesh</td><td>Python</td><td>1000</td></tr>
+    </tbody>
+  </table>
+
+  <h3 style="font-size:15px; margin-top:20px">Paginated table with checkboxes</h3>
+  <table id="productTable" aria-label="Products">
+    <thead><tr><th>ID</th><th>Product</th><th>Price</th><th>Select</th></tr></thead>
+    <tbody id="productBody"></tbody>
+  </table>
+  <div class="pager" id="pager" aria-label="Pagination"></div>
+  <div class="output" id="tableOutput">Selected products: none</div>
+
+  <h3 style="font-size:15px; margin-top:20px">Sortable table (click a header)</h3>
+  <table id="sortTable" aria-label="Employees">
+    <thead><tr><th data-col="0" style="cursor:pointer">Name ⇅</th><th data-col="1" style="cursor:pointer">Department ⇅</th><th data-col="2" style="cursor:pointer">Salary ⇅</th></tr></thead>
+    <tbody>
+      <tr><td>Ravi</td><td>QA</td><td>55000</td></tr>
+      <tr><td>Anita</td><td>Dev</td><td>72000</td></tr>
+      <tr><td>Joseph</td><td>QA</td><td>48000</td></tr>
+      <tr><td>Meera</td><td>HR</td><td>61000</td></tr>
+      <tr><td>Bala</td><td>Dev</td><td>90000</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- 12. IFRAMES -->
+<section id="frames">
+  <h2>12. Iframes</h2>
+  <p class="hint">Practice: page.frameLocator('#…') or locator('iframe').contentFrame(), then locate inside it. The second iframe contains another iframe inside it.</p>
+  <div class="grid">
+    <iframe id="frame1" name="frame1" title="Simple frame" style="width:100%; height:170px; border:1px solid var(--border); border-radius:6px"
+      srcdoc="<html><body style='font-family:sans-serif'><h3>Inside iframe 1</h3><label for='frameInput'>Frame input</label><br><input id='frameInput' placeholder='Type inside the frame'><button id='frameBtn' onclick=&quot;document.getElementById('frameOut').textContent='Frame says: '+document.getElementById('frameInput').value&quot;>Submit</button><p id='frameOut'></p>"></iframe>
+    <iframe id="frame2" name="frame2" title="Outer frame" style="width:100%; height:170px; border:1px solid var(--border); border-radius:6px"
+      srcdoc="<html><body style='font-family:sans-serif'><h3>Outer iframe 2</h3><iframe id='innerFrame' title='Inner frame' style='width:95%;height:80px' srcdoc=&quot;<body style='font-family:sans-serif'><label for='innerInput'>Inner input</label> <input id='innerInput' placeholder='Nested frame input'>&quot;></iframe>"></iframe>
+  </div>
+</section>
+
+<!-- 13. SHADOW DOM -->
+<section id="shadow">
+  <h2>13. Shadow DOM</h2>
+  <p class="hint">Playwright locators pierce open shadow roots automatically: page.locator('#shadowInput') just works. XPath does not.</p>
+  <shadow-card id="shadowHost"></shadow-card>
+</section>
+
+<!-- 14. NEW TABS & WINDOWS -->
+<section id="windows">
+  <h2>14. New tabs &amp; popups</h2>
+  <p class="hint">Practice: context.waitForEvent('page') or page.waitForEvent('popup'), then work with the new page and bring the old one back.</p>
+  <div class="row">
+    <a href="https://playwright.dev/" target="_blank" id="newTabLink">Open playwright.dev in a new tab</a>
+    <button type="button" id="popupBtn">Open popup window</button>
+  </div>
+</section>
+
+<!-- 15. WIDGETS -->
+<section id="widgets">
+  <h2>15. Widgets: modal, tabs, accordion, toast</h2>
+  <p class="hint">Practice: getByRole('dialog'), getByRole('tab', { name }), toHaveAttribute('aria-selected', 'true'), elements that close by themselves.</p>
+  <div class="row">
+    <button type="button" id="openModalBtn">Open modal</button>
+    <button type="button" id="toastBtn">Show toast (disappears after 3 s)</button>
+  </div>
+  <dialog id="modal" aria-labelledby="modalTitle">
+    <h3 id="modalTitle" style="margin-top:0">Confirm action</h3>
+    <p>Do you want to save the changes?</p>
+    <div class="row">
+      <button type="button" id="modalSaveBtn">Save</button>
+      <button type="button" class="secondary" id="modalCancelBtn">Cancel</button>
+    </div>
+  </dialog>
+  <div class="output" id="modalOutput">Modal result appears here</div>
+
+  <div class="tabs" style="margin-top:16px">
+    <div role="tablist" aria-label="Info tabs">
+      <button type="button" role="tab" aria-selected="true" aria-controls="panelHome" id="tabHome">Home</button>
+      <button type="button" role="tab" aria-selected="false" aria-controls="panelProfile" id="tabProfile">Profile</button>
+      <button type="button" role="tab" aria-selected="false" aria-controls="panelContact" id="tabContact">Contact</button>
+    </div>
+    <div role="tabpanel" id="panelHome" aria-labelledby="tabHome">Welcome to the Home tab.</div>
+    <div role="tabpanel" id="panelProfile" aria-labelledby="tabProfile" hidden>This is the Profile tab.</div>
+    <div role="tabpanel" id="panelContact" aria-labelledby="tabContact" hidden>Contact us at support@example.com</div>
+  </div>
+
+  <div style="margin-top:12px">
+    <details id="faq1"><summary>What is Playwright?</summary><p>A framework for end-to-end testing of web apps.</p></details>
+    <details id="faq2"><summary>Which browsers does it support?</summary><p>Chromium, Firefox and WebKit.</p></details>
+    <details id="faq3" open><summary>Is this one open by default?</summary><p>Yes, it has the open attribute.</p></details>
+  </div>
+</section>
+
+<!-- 16. VISIBILITY -->
+<section id="visibility">
+  <h2>16. Visible vs hidden elements</h2>
+  <p class="hint">Practice: isVisible(), toBeVisible(), toBeHidden(), toBeAttached(). Elements in the DOM can still be invisible.</p>
+  <div class="row">
+    <button type="button" id="toggleDisplayBtn">Toggle display:none</button>
+    <button type="button" id="toggleVisibilityBtn">Toggle visibility:hidden</button>
+    <button type="button" id="toggleRemoveBtn">Remove / add element</button>
+  </div>
+  <div class="row" style="margin-top:10px">
+    <span id="displayTarget" class="output">display target</span>
+    <span id="visibilityTarget" class="output">visibility target</span>
+    <span id="removeHolder"><span id="removeTarget" class="output">remove target</span></span>
+  </div>
+  <p>Always hidden: <span id="alwaysHidden" style="display:none">You cannot see me</span>
+     · Zero size: <span id="zeroSize" style="display:inline-block; width:0; height:0; overflow:hidden">tiny</span></p>
+</section>
+
+<!-- 17. FILES -->
+<section id="files">
+  <h2>17. File upload &amp; download</h2>
+  <p class="hint">Practice: setInputFiles() with one or more files, clearing files, page.waitForEvent('download') and download.saveAs().</p>
+  <div class="grid">
+    <div class="field"><label for="singleFile">Upload one file</label>
+      <input type="file" id="singleFile"></div>
+    <div class="field"><label for="multiFile">Upload several files</label>
+      <input type="file" id="multiFile" multiple></div>
+    <div class="field"><span class="label">Download</span>
+      <div class="row">
+        <button type="button" id="downloadTxtBtn">Download a .txt file</button>
+        <a href="#" id="downloadLink" download="report.csv">Download report.csv (link)</a>
+      </div></div>
+  </div>
+  <div class="output" id="fileOutput">No files selected</div>
+</section>
+
+<!-- 18. SCROLLING -->
+<section id="scroll">
+  <h2>18. Scrolling</h2>
+  <p class="hint">Practice: scrollIntoViewIfNeeded(), page.mouse.wheel(), elements inside a scrollable box. Items in the box below are only added when you scroll to its bottom.</p>
+  <div class="scroll-box" id="scrollBox" aria-label="Infinite scroll list"></div>
+  <div class="output" id="scrollOutput">Loaded items: 0</div>
+</section>
+
+</main>
+
+<footer id="pageFooter">
+  <p>End of the practice page. <span id="footerText">You scrolled all the way down!</span></p>
+</footer>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const show = (id, text) => { $(id).textContent = text; };
+
+  // 1. Live mirror
+  $('liveInput').addEventListener('input', e => show('liveOutput', e.target.value));
+
+  // 1b. Custom calendar, shared by every field with data-picker="date | datetime | month | week"
+  (function () {
+    const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+    const picker = $('datepicker');
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    const pad = n => String(n).padStart(2, '0');
+    const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    const parseIso = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+    const isoWeek = d => {   // ISO 8601 week number (weeks start on Monday)
+      const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+      t.setUTCDate(t.getUTCDate() + 4 - (t.getUTCDay() || 7));
+      const y = t.getUTCFullYear();
+      return { week: Math.ceil(((t - Date.UTC(y, 0, 1)) / 864e5 + 1) / 7), year: y };
+    };
+
+    let active = null;   // the field the calendar is open for
+    let view = new Date(today.getFullYear(), today.getMonth(), 1);
+    const mode = () => active.dataset.picker;
+    const selected = () => active.dataset.selected ? parseIso(active.dataset.selected) : null;
+
+    MONTHS.forEach((m, i) => $('dpMonth').add(new Option(m, i)));
+    for (let y = today.getFullYear() - 100; y <= today.getFullYear() + 10; y++) $('dpYear').add(new Option(y, y));
+    for (let h = 0; h < 24; h++) $('dpHour').add(new Option(pad(h), pad(h)));
+    for (let m = 0; m < 60; m += 5) $('dpMinute').add(new Option(pad(m), pad(m)));
+
+    function render() {
+      const y = view.getFullYear(), m = view.getMonth(), sel = selected(), md = mode();
+      const monthMode = md === 'month';
+      picker.setAttribute('aria-label', { date: 'Choose date', datetime: 'Choose date and time', month: 'Choose month', week: 'Choose week' }[md]);
+      show('dpTitle', monthMode ? String(y) : `${MONTHS[m]} ${y}`);
+      $('dpMonth').value = m; $('dpYear').value = y;
+      $('dpPrev').hidden = $('dpNext').hidden = $('dpMonth').hidden = monthMode;
+      $('dpDays').hidden = monthMode;
+      $('dpMonths').hidden = !monthMode;
+      $('dpTime').hidden = md !== 'datetime';
+
+      if (monthMode) {
+        $('dpMonths').innerHTML = MONTHS.map((name, i) =>
+          `<button type="button" data-month="${i}" aria-label="${name} ${y}" ` +
+          `class="${sel && sel.getFullYear() === y && sel.getMonth() === i ? 'selected' : ''}">${name.slice(0, 3)}</button>`).join('');
+        return;
+      }
+      const selWeek = sel && isoWeek(sel);
+      const start = new Date(y, m, 1 - new Date(y, m, 1).getDay());
+      let html = '';
+      for (let w = 0; w < 6; w++) {
+        html += '<tr>';
+        for (let d = 0; d < 7; d++) {
+          const day = new Date(start); day.setDate(start.getDate() + w * 7 + d);
+          const wk = isoWeek(day);
+          const isSel = sel && (md === 'week' ? wk.week === selWeek.week && wk.year === selWeek.year : +day === +sel);
+          const cls = [day.getMonth() !== m && 'other-month', +day === +today && 'today', isSel && 'selected'].filter(Boolean).join(' ');
+          html += `<td><button type="button" class="${cls}" data-date="${iso(day)}" ` +
+                  `aria-label="${day.getDate()} ${MONTHS[day.getMonth()]} ${day.getFullYear()}">${day.getDate()}</button></td>`;
+        }
+        html += '</tr>';
+      }
+      $('dpBody').innerHTML = html;
+    }
+
+    function open(input) {
+      active = input;
+      input.parentElement.appendChild(picker);   // move the popup under this field
+      const sel = selected() || today;
+      view = new Date(sel.getFullYear(), sel.getMonth(), 1);
+      const [hh, mm] = (input.dataset.time || '09:00').split(':');
+      $('dpHour').value = hh; $('dpMinute').value = mm;
+      picker.hidden = false;
+      render();
+    }
+    const close = () => { picker.hidden = true; };
+    const move = months => { view = new Date(view.getFullYear(), view.getMonth() + months, 1); render(); };
+
+    function writeValue() {
+      const sel = selected(); if (!sel) return;
+      const d = pad(sel.getDate()), m = pad(sel.getMonth() + 1), y = sel.getFullYear();
+      if (mode() === 'date') active.value = `${d}/${m}/${y}`;
+      if (mode() === 'datetime') { active.dataset.time = `${$('dpHour').value}:${$('dpMinute').value}`; active.value = `${d}/${m}/${y} ${active.dataset.time}`; }
+      if (mode() === 'month') active.value = `${m}/${y}`;
+      if (mode() === 'week') { const w = isoWeek(sel); active.value = `Week ${pad(w.week)}, ${w.year}`; }
+      active.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+
+    document.querySelectorAll('[data-picker]').forEach(input => input.addEventListener('click', () => open(input)));
+    $('dpPrev').addEventListener('click', () => move(-1));
+    $('dpNext').addEventListener('click', () => move(1));
+    $('dpPrevYear').addEventListener('click', () => move(-12));
+    $('dpNextYear').addEventListener('click', () => move(12));
+    $('dpMonth').addEventListener('change', e => { view = new Date(view.getFullYear(), +e.target.value, 1); render(); });
+    $('dpYear').addEventListener('change', e => { view = new Date(+e.target.value, view.getMonth(), 1); render(); });
+    // changing the time after a day is picked updates the field straight away
+    [$('dpHour'), $('dpMinute')].forEach(s => s.addEventListener('change', () => { if (selected()) writeValue(); }));
+    $('dpBody').addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return;
+      active.dataset.selected = b.dataset.date; writeValue(); close();
+    });
+    $('dpMonths').addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return;
+      active.dataset.selected = iso(new Date(view.getFullYear(), +b.dataset.month, 1)); writeValue(); close();
+    });
+    document.addEventListener('click', e => { if (!e.target.closest('.datepicker-wrap')) close(); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+  })();
+
+  // 2. Checkboxes & radios
+  function updateChoices() {
+    const gender = document.querySelector('input[name=gender]:checked');
+    const days = [...document.querySelectorAll('.day:checked')].map(d => d.value);
+    show('choicesOutput', `Gender: ${gender ? gender.value : 'none'} | Days: ${days.length ? days.join(', ') : 'none'}`);
+  }
+  document.querySelectorAll('input[name=gender], .day').forEach(el => el.addEventListener('change', updateChoices));
+  $('selectAllDays').addEventListener('change', e => {
+    document.querySelectorAll('.day').forEach(d => d.checked = e.target.checked);
+    updateChoices();
+  });
+
+  // 3. Dropdowns
+  function updateDropdowns() {
+    const country = $('country');
+    const colors = [...$('colors').selectedOptions].map(o => o.value);
+    show('dropdownOutput',
+      `Country: ${country.value ? country.selectedOptions[0].text : 'none'} | Colours: ${colors.join(', ') || 'none'} | ` +
+      `Car: ${$('cars').value} | Animal: ${$('animals').value} | Browser: ${$('browser').value || 'none'} | ` +
+      `Fruit: ${$('customSelect').dataset.value || 'none'} | City: ${$('cityAuto').value || 'none'}`);
+  }
+  ['country', 'colors', 'cars', 'animals', 'browser'].forEach(id => $(id).addEventListener('change', updateDropdowns));
+
+  const customSelect = $('customSelect');
+  const trigger = customSelect.querySelector('.trigger');
+  trigger.addEventListener('click', () => {
+    const open = customSelect.classList.toggle('open');
+    trigger.setAttribute('aria-expanded', open);
+  });
+  customSelect.querySelectorAll('li').forEach(li => li.addEventListener('click', () => {
+    customSelect.querySelectorAll('li').forEach(o => o.setAttribute('aria-selected', 'false'));
+    li.setAttribute('aria-selected', 'true');
+    customSelect.dataset.value = li.dataset.value;
+    trigger.textContent = li.textContent + ' ▾';
+    customSelect.classList.remove('open');
+    trigger.setAttribute('aria-expanded', 'false');
+    updateDropdowns();
+  }));
+
+  const cities = ['Kochi', 'Kollam', 'Kozhikode', 'Kolkata', 'Kottayam', 'Bangalore', 'Bareilly', 'Bathinda', 'Chennai', 'Mumbai', 'Delhi'];
+  $('cityAuto').addEventListener('input', e => {
+    const q = e.target.value.trim().toLowerCase();
+    const list = $('citySuggestions');
+    list.innerHTML = '';
+    if (!q) return;
+    setTimeout(() => {   // small delay, like a real API
+      list.innerHTML = '';
+      cities.filter(c => c.toLowerCase().startsWith(q)).forEach(c => {
+        const li = document.createElement('li');
+        li.textContent = c; li.setAttribute('role', 'option');
+        li.addEventListener('click', () => { $('cityAuto').value = c; list.innerHTML = ''; updateDropdowns(); });
+        list.appendChild(li);
+      });
+    }, 300);
+  });
+
+  // 4. Other inputs
+  $('volume').addEventListener('input', e => $('volumeValue').value = e.target.value);
+  $('favColor').addEventListener('input', e => show('colorValue', e.target.value));
+  $('progressBtn').addEventListener('click', () => {
+    const p = $('progressBar'); p.value = Math.min(100, p.value + 20); p.textContent = p.value + '%';
+  });
+
+  // 5. Buttons
+  $('clickBtn').addEventListener('click', () => show('buttonOutput', 'Button clicked'));
+  $('dblClickBtn').addEventListener('dblclick', () => show('buttonOutput', 'Button double-clicked'));
+  $('modifierBtn').addEventListener('click', e => show('buttonOutput', e.shiftKey ? 'Shift + click detected' : 'Plain click (hold Shift)'));
+  $('disabledBtn').addEventListener('click', () => show('buttonOutput', 'Previously disabled button clicked'));
+  $('toggleDisabledBtn').addEventListener('click', () => {
+    const b = $('disabledBtn'); b.disabled = !b.disabled;
+    b.textContent = b.disabled ? 'Disabled button' : 'Now enabled button';
+    $('toggleDisabledBtn').textContent = b.disabled ? 'Enable the disabled button' : 'Disable the button again';
+  });
+  $('iconBtn').addEventListener('click', () => show('buttonOutput', 'Settings icon clicked'));
+  $('inputBtn').addEventListener('click', () => show('buttonOutput', 'Input button clicked'));
+  $('linkBtn').addEventListener('click', e => { e.preventDefault(); show('buttonOutput', 'Link button clicked'); });
+  $('divBtn').addEventListener('click', () => show('buttonOutput', 'Div button clicked'));
+  $('incrementBtn').addEventListener('click', () => $('counterValue').textContent = +$('counterValue').textContent + 1);
+  $('resetBtn').addEventListener('click', () => $('counterValue').textContent = 0);
+
+  const ctx = $('contextMenu');
+  $('rightClickBtn').addEventListener('contextmenu', e => {
+    e.preventDefault();
+    ctx.style.left = e.clientX + 'px'; ctx.style.top = e.clientY + 'px'; ctx.style.display = 'block';
+    show('buttonOutput', 'Right click: context menu opened');
+  });
+  ctx.querySelectorAll('li').forEach(li => li.addEventListener('click', () => {
+    show('buttonOutput', 'Context menu: ' + li.dataset.action); ctx.style.display = 'none';
+  }));
+  document.addEventListener('click', e => { if (!ctx.contains(e.target)) ctx.style.display = 'none'; });
+
+  // 6. Form validation
+  $('registerForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const f = e.target;
+    const errors = {
+      regUsernameError: f.username.value.trim().length < 3 ? 'Username must be at least 3 characters' : '',
+      regEmailError: !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email.value) ? 'Enter a valid email' : '',
+      regPasswordError: f.password.value.length < 6 ? 'Password must be at least 6 characters' : '',
+      regConfirmError: f.confirm.value !== f.password.value || !f.confirm.value ? 'Passwords do not match' : '',
+      regRoleError: !f.role.value ? 'Select a role' : '',
+      regExperienceError: !f.experience.value ? 'Select your experience' : '',
+      regTermsError: !f.terms.checked ? 'You must accept the terms' : '',
+    };
+    Object.entries(errors).forEach(([id, msg]) => show(id, msg));
+    const out = $('formOutput');
+    if (Object.values(errors).some(Boolean)) {
+      out.className = 'output'; out.textContent = 'Please fix the errors above';
+    } else {
+      out.className = 'output success';
+      out.textContent = 'Registration successful!\n' + JSON.stringify(
+        { username: f.username.value, email: f.email.value, role: f.role.value, experience: f.experience.value }, null, 2);
+    }
+  });
+  $('registerForm').addEventListener('reset', () => {
+    document.querySelectorAll('#registerForm .error').forEach(el => el.textContent = '');
+    show('formOutput', '');
+  });
+
+  // 7. Alerts
+  $('alertBtn').addEventListener('click', () => { alert('This is a simple alert'); show('alertOutput', 'Alert closed'); });
+  $('confirmBtn').addEventListener('click', () => show('alertOutput', confirm('Do you confirm?') ? 'You pressed OK' : 'You pressed Cancel'));
+  $('promptBtn').addEventListener('click', () => {
+    const name = prompt('What is your name?', 'Guest');
+    show('alertOutput', name === null ? 'Prompt cancelled' : `Hello ${name}!`);
+  });
+  $('delayedAlertBtn').addEventListener('click', () => setTimeout(() => { alert('Delayed alert'); show('alertOutput', 'Delayed alert closed'); }, 2000));
+
+  // 8. Dynamic content
+  $('showLaterBtn').addEventListener('click', () => {
+    show('showLaterOutput', 'Waiting…');
+    setTimeout(() => $('showLaterOutput').innerHTML = '<span id="lateText">I appeared after 3 seconds!</span>', 3000);
+  });
+  $('hideLaterBtn').addEventListener('click', () => setTimeout(() => $('hideLaterText').style.display = 'none', 2000));
+  $('enableLaterBtn').addEventListener('click', () => setTimeout(() => {
+    $('enableLaterInput').disabled = false; $('enableLaterInput').placeholder = 'Now enabled';
+  }, 3000));
+  $('loadDataBtn').addEventListener('click', () => {
+    $('loadDataOutput').innerHTML = '<span class="spinner" id="spinner" role="progressbar" aria-label="Loading"></span> Loading…';
+    setTimeout(() => $('loadDataOutput').innerHTML = '<ul id="loadedData"><li>Alpha</li><li>Beta</li><li>Gamma</li></ul>', 2500);
+  });
+  $('changeTextBtn').addEventListener('click', () => setTimeout(() => show('changeText', 'Text has changed!'), 2000));
+
+  function updateCount() { show('itemCount', $('itemList').children.length); }
+  $('addItemBtn').addEventListener('click', () => {
+    const li = document.createElement('li');
+    li.className = 'list-item';
+    li.textContent = $('newItemInput').value.trim() || `Item ${$('itemList').children.length + 1}`;
+    $('itemList').appendChild(li); $('newItemInput').value = ''; updateCount();
+  });
+  $('removeLastBtn').addEventListener('click', () => { $('itemList').lastElementChild?.remove(); updateCount(); });
+  show('randomId', 'ID-' + Math.random().toString(36).slice(2, 8).toUpperCase());
+
+  // 9. Mouse
+  $('hoverBox').addEventListener('mouseenter', () => show('hoverStatus', 'hovered'));
+  $('hoverBox').addEventListener('mouseleave', () => show('hoverStatus', 'not hovered'));
+  document.querySelectorAll('.menu a').forEach(a => a.addEventListener('click', e => {
+    e.preventDefault(); show('dragOutput', 'Menu clicked: ' + a.textContent);
+  }));
+  document.querySelectorAll('.draggable').forEach(d => d.addEventListener('dragstart', e => e.dataTransfer.setData('text/plain', d.id)));
+  [$('dropTarget'), $('dragSource')].forEach(zone => {
+    zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('over'); });
+    zone.addEventListener('dragleave', () => zone.classList.remove('over'));
+    zone.addEventListener('drop', e => {
+      e.preventDefault(); zone.classList.remove('over');
+      const item = $(e.dataTransfer.getData('text/plain'));
+      if (item) { zone.appendChild(item); show('dragOutput', `Dropped ${item.textContent} into ${zone.id === 'dropTarget' ? 'Drop here' : 'Source'}`); }
+    });
+  });
+
+  // 10. Keyboard
+  $('keyInput').addEventListener('keydown', e => {
+    const mods = [e.ctrlKey && 'Control', e.shiftKey && 'Shift', e.altKey && 'Alt'].filter(Boolean);
+    show('keyOutput', 'Last key: ' + [...mods, e.key].filter((k, i, a) => a.indexOf(k) === i).join('+'));
+  });
+  $('enterInput').addEventListener('keydown', e => { if (e.key === 'Enter') show('enterOutput', 'You entered: ' + e.target.value); });
+
+  // 11. Tables: pagination
+  const products = Array.from({ length: 15 }, (_, i) => ({ id: i + 1, name: `Product ${String.fromCharCode(65 + i)}`, price: (i + 1) * 150 }));
+  const selected = new Set();
+  const perPage = 5;
+  function renderPage(page) {
+    $('productBody').innerHTML = products.slice((page - 1) * perPage, page * perPage).map(p =>
+      `<tr><td>${p.id}</td><td>${p.name}</td><td>${p.price}</td><td><input type="checkbox" aria-label="Select ${p.name}" data-id="${p.id}" ${selected.has(p.id) ? 'checked' : ''}></td></tr>`).join('');
+    $('productBody').querySelectorAll('input').forEach(cb => cb.addEventListener('change', () => {
+      cb.checked ? selected.add(+cb.dataset.id) : selected.delete(+cb.dataset.id);
+      show('tableOutput', 'Selected products: ' + ([...selected].sort((a, b) => a - b).map(id => products[id - 1].name).join(', ') || 'none'));
+    }));
+    $('pager').querySelectorAll('button').forEach(b => b.classList.toggle('active', +b.textContent === page));
+  }
+  for (let i = 1; i <= Math.ceil(products.length / perPage); i++) {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = i; b.className = 'secondary';
+    b.addEventListener('click', () => renderPage(i)); $('pager').appendChild(b);
+  }
+  renderPage(1);
+
+  // 11. Tables: sorting
+  const sortDir = {};
+  document.querySelectorAll('#sortTable th').forEach(th => th.addEventListener('click', () => {
+    const col = +th.dataset.col; sortDir[col] = !sortDir[col];
+    const body = document.querySelector('#sortTable tbody');
+    [...body.rows].sort((a, b) => {
+      const x = a.cells[col].textContent, y = b.cells[col].textContent;
+      const cmp = isNaN(x) ? x.localeCompare(y) : x - y;
+      return sortDir[col] ? cmp : -cmp;
+    }).forEach(r => body.appendChild(r));
+  }));
+
+  // 13. Shadow DOM
+  customElements.define('shadow-card', class extends HTMLElement {
+    connectedCallback() {
+      const root = this.attachShadow({ mode: 'open' });
+      root.innerHTML = `
+        <style>div{border:1px solid #d5dae1;border-radius:6px;padding:12px;font-family:inherit}
+        button{padding:6px 12px;margin-left:6px}</style>
+        <div>
+          <p>This content is inside a shadow root.</p>
+          <label for="shadowInput">Shadow input</label>
+          <input id="shadowInput" placeholder="Inside shadow DOM">
+          <button id="shadowBtn">Shadow button</button>
+          <p id="shadowOutput"></p>
+        </div>`;
+      root.getElementById('shadowBtn').addEventListener('click', () =>
+        root.getElementById('shadowOutput').textContent = 'Shadow says: ' + root.getElementById('shadowInput').value);
+    }
+  });
+
+  // 14. Popup
+  $('popupBtn').addEventListener('click', () => {
+    const w = window.open('', 'popupWin', 'width=420,height=300');
+    if (w) w.document.write('<title>Popup Window</title><h2 id="popupHeading">Hello from the popup</h2><button onclick="window.close()">Close me</button>');
+  });
+
+  // 15. Widgets
+  $('openModalBtn').addEventListener('click', () => $('modal').showModal());
+  $('modalSaveBtn').addEventListener('click', () => { $('modal').close(); show('modalOutput', 'Changes saved'); });
+  $('modalCancelBtn').addEventListener('click', () => { $('modal').close(); show('modalOutput', 'Cancelled'); });
+  $('toastBtn').addEventListener('click', () => {
+    const t = document.createElement('div');
+    t.className = 'toast'; t.id = 'toast'; t.setAttribute('role', 'alert'); t.textContent = 'Saved successfully!';
+    document.body.appendChild(t); setTimeout(() => t.remove(), 3000);
+  });
+  document.querySelectorAll('[role=tab]').forEach(tab => tab.addEventListener('click', () => {
+    document.querySelectorAll('[role=tab]').forEach(t => {
+      t.setAttribute('aria-selected', t === tab);
+      $(t.getAttribute('aria-controls')).hidden = t !== tab;
+    });
+  }));
+
+  // 16. Visibility
+  $('toggleDisplayBtn').addEventListener('click', () => {
+    const el = $('displayTarget'); el.style.display = el.style.display === 'none' ? '' : 'none';
+  });
+  $('toggleVisibilityBtn').addEventListener('click', () => $('visibilityTarget').classList.toggle('invisible'));
+  let removed = null;
+  $('toggleRemoveBtn').addEventListener('click', () => {
+    if (removed) { $('removeHolder').appendChild(removed); removed = null; }
+    else { removed = $('removeTarget'); removed.remove(); }
+  });
+
+  // 17. Files
+  function listFiles() {
+    const one = [...$('singleFile').files].map(f => f.name);
+    const many = [...$('multiFile').files].map(f => f.name);
+    show('fileOutput', `Single: ${one.join(', ') || 'none'} | Multiple (${many.length}): ${many.join(', ') || 'none'}`);
+  }
+  $('singleFile').addEventListener('change', listFiles);
+  $('multiFile').addEventListener('change', listFiles);
+  $('downloadTxtBtn').addEventListener('click', () => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob(['Hello from the Playwright practice page!\n'], { type: 'text/plain' }));
+    a.download = 'sample.txt'; document.body.appendChild(a); a.click(); a.remove();
+  });
+  $('downloadLink').href = URL.createObjectURL(new Blob(['id,name,score\n1,Ravi,90\n2,Anita,85\n'], { type: 'text/csv' }));
+
+  // 18. Infinite scroll
+  let loaded = 0;
+  function loadMore() {
+    for (let i = 0; i < 10; i++) {
+      const p = document.createElement('p'); p.className = 'scroll-item'; p.style.margin = '4px 0';
+      p.textContent = `Scroll item ${++loaded}`; $('scrollBox').appendChild(p);
+    }
+    show('scrollOutput', 'Loaded items: ' + loaded);
+  }
+  loadMore();
+  $('scrollBox').addEventListener('scroll', e => {
+    const b = e.target;
+    if (loaded < 50 && b.scrollTop + b.clientHeight >= b.scrollHeight - 5) loadMore();
+  });
+</script>
+</body>
+</html>
