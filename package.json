@@ -3,7 +3,10 @@
   "version": "1.0.0",
   "description": "",
   "main": "index.js",
-  "scripts": {},
+  "scripts": {
+    "test:ui" : "playwright test --headed",
+    "test:noui" : "playwright test"
+  },
   "keywords": [],
   "author": "",
   "license": "ISC",
